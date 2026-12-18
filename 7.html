@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+    <title>Save Rupiah - USD/IDR Tracker Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-main);
+            font-family: 'Roboto', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: none;
+            overscroll-behavior: none;
+            transition: background-color 0.25s ease;
+        }
+
+        :root {
+            --bg-main: #ffffff;
+            --text-primary: #202124;
+            --text-secondary: #5f6368;
+            --text-muted: #70757a;
+            --rate-bad: #d93025;
+            --rate-good: #188038;
+            --score-fill: #202124;
+            --score-stroke: #ffffff;
+            --header-stroke: #ffffff;
+            --alert-color: #ea4335;
+            --alert-stroke: #ffffff;
+            --btn-bg: #ffffff;
+            --btn-border: #dadce0;
+            --btn-hover: #f8f9fa;
+            --btn-text: #3c4043;
+            --overlay-bg: rgba(255, 255, 255, 0.72);
+            --card-bg: #ffffff;
+            --card-border: #dadce0;
+            --subcard-bg: #f8f9fa;
+            --subcard-border: #e8eaed;
+            --kbd-bg: #ffffff;
+            --kbd-border: #dadce0;
+            --sec-btn-bg: #f1f3f4;
+            --sec-btn-hover: #e8eaed;
+        }
+
+        body.dark-mode {
+            --bg-main: #121212;
+            --text-primary: #e8eaed;
+            --text-secondary: #9aa0a6;
+            --text-muted: #9aa0a6;
+            --rate-bad: #f28b82;
+            --rate-good: #81c995;
+            --score-fill: #e8eaed;
+            --score-stroke: #121212;
+            --header-stroke: #121212;
+            --alert-color: #ff6b6b;
+            --alert-stroke: #121212;
+            --btn-bg: #1e1f22;
+            --btn-border: #3c4043;
+            --btn-hover: #292a2d;
+            --btn-text: #e8eaed;
+            --overlay-bg: rgba(12, 12, 14, 0.76);
+            --card-bg: #1e1f22;
+            --card-border: #3c4043;
+            --subcard-bg: #28292c;
+            --subcard-border: #3c4043;
+            --kbd-bg: #1e1f22;
+            --kbd-border: #5f6368;
+            --sec-btn-bg: #28292c;
+            --sec-btn-hover: #35363a;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: var(--bg-main);
+            overflow: hidden;
+            transition: background-color 0.25s ease;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .finance-header {
+            position: absolute;
+            top: 24px;
+            left: 32px;
+            z-index: 20;
+            pointer-events: none;
+            background: transparent;
+            padding: 4px 0;
+        }
+
+        @media (max-width: 640px) {
+            .finance-header {
+                top: 14px;
+                left: 14px;
+            }
+        }
+
+        .subtitle-usd {
+            font-size: 16px;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-bottom: 2px;
+            -webkit-text-stroke: 3.2px var(--header-stroke);
+            paint-order: stroke fill;
+            transition: color 0.25s ease;
+        }
+
+        .main-rate {
+            font-size: clamp(22px, 3.6vw, 38px);
+            color: var(--text-primary);
+            font-weight: 400;
+            letter-spacing: -0.5px;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+            -webkit-text-stroke: 4px var(--header-stroke);
+            paint-order: stroke fill;
+            transition: color 0.25s ease;
+        }
+
+        .rate-change {
+            font-size: clamp(13px, 1.6vw, 16px);
+            font-weight: 600;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-variant-numeric: tabular-nums;
+            -webkit-text-stroke: 3.2px var(--header-stroke);
+            paint-order: stroke fill;
+            transition: color 0.25s ease;
+        }
+
+        .rate-up-bad { color: var(--rate-bad); }
+        .rate-down-good { color: var(--rate-good); }
+
+        .tracker-date {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-top: 3px;
+            -webkit-text-stroke: 2.8px var(--header-stroke);
+            paint-order: stroke fill;
+            transition: color 0.25s ease;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 34px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            pointer-events: none;
+            font-size: clamp(46px, 6.2vw, 66px);
+            font-weight: 800;
+            color: var(--score-fill);
+            -webkit-text-stroke: 6px var(--score-stroke);
+            paint-order: stroke fill;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+            line-height: 1;
+            transition: transform 0.12s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.25s ease, -webkit-text-stroke 0.25s ease;
+        }
+
+        .score-pop { transform: translateX(-50%) scale(1.22); }
+
+        .market-alert {
+            position: absolute;
+            top: 112px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            pointer-events: none;
+            text-align: center;
+            width: 90%;
+            max-width: 720px;
+            font-size: clamp(19px, 2.8vw, 29px);
+            font-weight: 700;
+            color: var(--alert-color);
+            -webkit-text-stroke: 5px var(--alert-stroke);
+            paint-order: stroke fill;
+            text-shadow: 0 2px 6px rgba(234, 67, 53, 0.18);
+            opacity: 0;
+            transition: opacity 0.35s ease, transform 0.35s ease, color 0.25s ease;
+        }
+
+        .market-alert.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .top-controls {
+            position: absolute;
+            top: 24px;
+            right: 92px;
+            z-index: 25;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        @media (max-width: 640px) {
+            .top-controls { top: 14px; right: 68px; gap: 6px; }
+            .circle-btn { width: 40px !important; height: 40px !important; }
+        }
+
+        .circle-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--btn-bg);
+            border: 1.5px solid var(--btn-border);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--btn-text);
+            transition: all 0.2s ease;
+        }
+
+        .circle-btn:hover {
+            background: var(--btn-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .circle-btn:active { transform: scale(0.95); }
+
+        .overlay-backdrop {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            background: var(--overlay-bg);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: opacity 0.25s ease, background-color 0.25s ease;
+        }
+
+        .overlay-card {
+            position: relative;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            border-radius: 20px;
+            padding: 28px 32px;
+            max-width: 440px;
+            width: 100%;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+            text-align: center;
+            transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+        }
+
+        .menu-quick-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid var(--subcard-border);
+        }
+
+        .menu-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 14px;
+            border-radius: 9999px;
+            background: var(--subcard-bg);
+            border: 1px solid var(--btn-border);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .menu-icon-btn:hover {
+            background: var(--sec-btn-hover);
+            transform: translateY(-1px);
+        }
+
+        .menu-icon-btn:active { transform: scale(0.96); }
+
+        .theme-subcard {
+            background: var(--subcard-bg);
+            border: 1px solid var(--subcard-border);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .theme-kbd {
+            background: var(--kbd-bg);
+            border: 1px solid var(--kbd-border);
+            color: var(--text-primary);
+            transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+        }
+
+        .theme-text-primary { color: var(--text-primary); }
+        .theme-text-secondary { color: var(--text-secondary); }
+
+        .btn-primary {
+            background: #ea4335;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 16px;
+            padding: 13px 28px;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(234, 67, 53, 0.35);
+            transition: all 0.15s ease;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: #d93025;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(234, 67, 53, 0.42);
+        }
+
+        .btn-primary:active { transform: scale(0.98); }
+
+        .btn-secondary {
+            background: var(--sec-btn-bg);
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 15px;
+            padding: 11px 24px;
+            border-radius: 9999px;
+            border: 1px solid var(--btn-border);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            width: 100%;
+        }
+
+        .btn-secondary:hover { background: var(--sec-btn-hover); }
+        .hidden { display: none !important; }
+
+        .portrait-lock-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            text-align: center;
+        }
+
+        @media screen and (orientation: portrait) {
+            .portrait-lock-overlay { display: flex; }
+        }
+
+        @keyframes phoneTilt {
+            0%, 20% { transform: rotate(0deg); }
+            55%, 80% { transform: rotate(-90deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .phone-rotate-icon {
+            animation: phoneTilt 2.4s ease-in-out infinite;
+            color: #ea4335;
+        }
+    </style>
+</head>
+<body>
+
+<div class="portrait-lock-overlay" id="portrait-lock-overlay">
+    <div class="phone-rotate-icon mb-5">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="12" height="20" rx="2.5" ry="2.5"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+        </svg>
+    </div>
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 text-red-500 text-xs font-bold mb-3 border border-red-500/25">
+        LANDSCAPE MODE ONLY
+    </div>
+    <h2 class="text-2xl font-extrabold mb-2" id="portrait-title">Putar Perangkat ke Mode Landscape</h2>
+    <p class="text-sm theme-text-secondary max-w-xs leading-relaxed" id="portrait-desc">
+        Game <strong>Save Rupiah</strong> hanya dapat dimainkan dalam posisi horizontal (<em>Landscape</em>) agar jarak grafik dan rintangan candlestick sama persis seperti di PC.
+    </p>
+</div>
+
+<div id="game-container">
+    <div class="finance-header" id="finance-header">
+        <div class="subtitle-usd" id="lbl-subtitle-usd">1 US Dollar equals</div>
+        <div class="main-rate" id="live-rate">18,258.67 Indonesian Rupiah</div>
+        <div class="rate-change rate-up-bad" id="live-change">+258.67 (1.44%) ↑ today</div>
+        <div class="tracker-date" id="live-date">Sep 10 · Rupiah tracker</div>
+    </div>
+
+    <div class="score-display" id="score-display">0</div>
+    <div class="market-alert" id="market-alert">Volatile market! Some candles are moving</div>
+
+    <!-- Kontrol Dalam Permainan: Hanya Mode Gelap/Terang dan Pause (Tombol suara dihapus) -->
+    <div class="top-controls">
+        <button class="circle-btn" id="theme-btn" title="Ganti Mode Gelap / Terang" aria-label="Toggle Dark Mode">
+            <svg class="icon-moon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-sun hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+        </button>
+
+        <button class="circle-btn" id="pause-btn" title="Jeda Permainan (P)" aria-label="Pause Game">
+            <svg id="icon-pause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+                <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+            </svg>
+            <svg id="icon-play" class="hidden" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="7 5 19 12 7 19 7 5"></polygon>
+            </svg>
+        </button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Start Menu -->
+    <div class="overlay-backdrop" id="start-overlay">
+        <div class="overlay-card">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 text-red-500 text-xs font-semibold mb-3 border border-red-500/25">
+                <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                USD / IDR LIVE TRACKER
+            </div>
+            <h1 class="text-3xl font-extrabold theme-text-primary tracking-tight mb-2">Save Rupiah</h1>
+            <p class="theme-text-secondary text-sm mb-5 leading-relaxed" id="start-desc">
+                Jaga stabilitas grafik kurs Rupiah! Hindari rintangan <strong class="theme-text-primary">Candlestick Merah</strong> di pasar yang bergejolak.
+            </p>
+            <div class="theme-subcard rounded-xl p-3.5 mb-5 text-left space-y-2 text-xs theme-text-secondary">
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2 py-1 theme-kbd rounded font-semibold shadow-sm" id="start-key-1">TAP / KLIK / SPASI</span>
+                    <span id="start-key-1-desc">Lompat naik (gaya Flappy Bird)</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2 py-1 theme-kbd rounded font-semibold shadow-sm" id="start-key-2">DIAMKAN</span>
+                    <span id="start-key-2-desc">Grafik turun (Rupiah menguat)</span>
+                </div>
+            </div>
+            <div class="flex justify-between items-center text-xs theme-text-secondary mb-4 px-1">
+                <span><span id="lbl-start-best">Rekor Terbaik:</span> <strong id="start-best-score" class="theme-text-primary">0</strong> Candles</span>
+                <span id="lbl-start-target">Target: Stabilkan Kurs!</span>
+            </div>
+            <button class="btn-primary" id="start-btn">Mulai Trading (Play)</button>
+        </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div class="overlay-backdrop hidden" id="pause-overlay">
+        <div class="overlay-card">
+            <div class="text-xs font-bold uppercase tracking-wider theme-text-secondary mb-1" id="lbl-pause-badge">Market Halted</div>
+            <h2 class="text-2xl font-bold theme-text-primary mb-2" id="lbl-pause-title">Permainan Dijeda</h2>
+            <p class="text-sm theme-text-secondary mb-6" id="lbl-pause-desc">Perdagangan valas dihentikan sementara.</p>
+            <div class="space-y-3">
+                <button class="btn-primary" id="resume-btn">Lanjutkan Trading</button>
+                <button class="btn-secondary" id="restart-from-pause-btn">Ulangi dari Awal</button>
+            </div>
+            <div class="menu-quick-controls">
+                <button class="menu-icon-btn lang-toggle-btn" title="Ganti Bahasa / Switch Language" aria-label="Switch Language">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <span class="lang-label">ID</span>
+                </button>
+                <button class="menu-icon-btn theme-toggle-btn" title="Ganti Mode Gelap / Terang" aria-label="Toggle Dark Mode">
+                    <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="icon-sun hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <span class="theme-label">Mode Gelap</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Menu -->
+    <div class="overlay-backdrop hidden" id="gameover-overlay">
+        <div class="overlay-card">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 text-red-500 text-xs font-bold mb-2" id="lbl-go-badge">
+                MARGIN CALL / MARKET CRASH!
+            </div>
+            <h2 class="text-2xl font-extrabold theme-text-primary mb-1" id="lbl-go-title">Rupiah Anjlok!</h2>
+            <p class="text-xs theme-text-secondary mb-5" id="gameover-reason">Grafik menabrak candlestick volatilitas tinggi.</p>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+                <div class="theme-subcard rounded-xl p-3">
+                    <div class="text-xs theme-text-secondary" id="lbl-go-score">Candles Dilewati</div>
+                    <div class="text-2xl font-extrabold theme-text-primary mt-0.5" id="final-score">0</div>
+                </div>
+                <div class="theme-subcard rounded-xl p-3">
+                    <div class="text-xs theme-text-secondary" id="lbl-go-best">Rekor Terbaik</div>
+                    <div class="text-2xl font-extrabold text-red-500 mt-0.5" id="final-best">0</div>
+                </div>
+            </div>
+            <div class="bg-red-500/10 border border-red-500/20 rounded-xl p-3 mb-6 text-xs theme-text-secondary">
+                <span id="lbl-go-last-rate">Kurs Terakhir:</span> <strong id="final-rate" class="theme-text-primary">18,258.67 IDR</strong>
+            </div>
+            <button class="btn-primary" id="restart-btn">Main Lagi</button>
+            <div class="menu-quick-controls">
+                <button class="menu-icon-btn lang-toggle-btn" title="Ganti Bahasa / Switch Language" aria-label="Switch Language">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <span class="lang-label">ID</span>
+                </button>
+                <button class="menu-icon-btn theme-toggle-btn" title="Ganti Mode Gelap / Terang" aria-label="Toggle Dark Mode">
+                    <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="icon-sun hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <span class="theme-label">Mode Gelap</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const liveRateEl = document.getElementById('live-rate');
+    const liveChangeEl = document.getElementById('live-change');
+    const liveDateEl = document.getElementById('live-date');
+    const scoreDisplayEl = document.getElementById('score-display');
+    const marketAlertEl = document.getElementById('market-alert');
+    const startOverlay = document.getElementById('start-overlay');
+    const pauseOverlay = document.getElementById('pause-overlay');
+    const gameoverOverlay = document.getElementById('gameover-overlay');
+    const startBtn = document.getElementById('start-btn');
+    const resumeBtn = document.getElementById('resume-btn');
+    const restartFromPauseBtn = document.getElementById('restart-from-pause-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const themeBtn = document.getElementById('theme-btn');
+    const iconPause = document.getElementById('icon-pause');
+    const iconPlay = document.getElementById('icon-play');
+    const startBestScoreEl = document.getElementById('start-best-score');
+    const finalScoreEl = document.getElementById('final-score');
+    const finalBestEl = document.getElementById('final-best');
+    const finalRateEl = document.getElementById('final-rate');
+    const gameoverReasonEl = document.getElementById('gameover-reason');
+
+    function getSavedItem(key, fallback) {
+        try { const val = localStorage.getItem(key); return val !== null ? val : fallback; } catch (e) { return fallback; }
+    }
+    function setSavedItem(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    // === SISTEM BAHASA (INDONESIA & INGGRIS) ===
+    let currentLang = getSavedItem('save_rupiah_lang', 'id');
+    let lastCrashReasonKey = 'candle';
+
+    const I18N = {
+        id: {
+            langCode: 'ID',
+            subtitleUsd: '1 Dolar AS setara dengan',
+            today: 'hari ini',
+            tracker: 'Pelacak Rupiah',
+            portraitTitle: 'Putar Perangkat ke Mode Landscape',
+            portraitDesc: 'Game <strong>Save Rupiah</strong> hanya dapat dimainkan dalam posisi horizontal (<em>Landscape</em>) agar jarak grafik dan rintangan candlestick sama persis seperti di PC.',
+            startDesc: 'Jaga stabilitas grafik kurs Rupiah! Hindari rintangan <strong class="theme-text-primary">Candlestick Merah</strong> di pasar yang bergejolak.',
+            key1: 'TAP / KLIK / SPASI',
+            key1Desc: 'Lompat naik (gaya Flappy Bird)',
+            key2: 'DIAMKAN',
+            key2Desc: 'Grafik turun (Rupiah menguat)',
+            startBest: 'Rekor Terbaik:',
+            startTarget: 'Target: Stabilkan Kurs!',
+            startBtn: 'Mulai Trading (Play)',
+            pauseBadge: 'Perdagangan Dihentikan',
+            pauseTitle: 'Permainan Dijeda',
+            pauseDesc: 'Perdagangan valas dihentikan sementara.',
+            resumeBtn: 'Lanjutkan Trading',
+            restartFromPauseBtn: 'Ulangi dari Awal',
+            goBadge: 'MARGIN CALL / MARKET CRASH!',
+            goTitle: 'Rupiah Anjlok!',
+            goScore: 'Candles Dilewati',
+            goBest: 'Rekor Terbaik',
+            goLastRate: 'Kurs Terakhir:',
+            restartBtn: 'Main Lagi',
+            darkMode: 'Mode Gelap',
+            lightMode: 'Mode Terang',
+            alertVolatile: 'Pasar bergejolak! Beberapa candle mulai bergerak',
+            alertPanic: 'Pasar panik! Celah antar candle menyempit',
+            alertWildfire: 'Kebakaran hutan mendekat! Asap di depan',
+            reasonCandle: 'Grafik menabrak candlestick volatilitas tinggi!',
+            reasonFloor: 'Rupiah menguat terlalu ekstrem menembus batas bawah grafik!'
+        },
+        en: {
+            langCode: 'EN',
+            subtitleUsd: '1 US Dollar equals',
+            today: 'today',
+            tracker: 'Rupiah tracker',
+            portraitTitle: 'Rotate Device to Landscape Mode',
+            portraitDesc: '<strong>Save Rupiah</strong> can only be played horizontally (<em>Landscape</em>) so the chart and candlestick spacing stay identical to PC.',
+            startDesc: 'Keep the Rupiah exchange rate stable! Avoid the <strong class="theme-text-primary">Red Candlesticks</strong> in a volatile market.',
+            key1: 'TAP / CLICK / SPACE',
+            key1Desc: 'Jump up (Flappy Bird style)',
+            key2: 'HOLD OFF',
+            key2Desc: 'Chart drops (Rupiah strengthens)',
+            startBest: 'Best Score:',
+            startTarget: 'Goal: Stabilize the Rate!',
+            startBtn: 'Start Trading (Play)',
+            pauseBadge: 'Market Halted',
+            pauseTitle: 'Game Paused',
+            pauseDesc: 'Foreign exchange trading is temporarily halted.',
+            resumeBtn: 'Resume Trading',
+            restartFromPauseBtn: 'Restart from Beginning',
+            goBadge: 'MARGIN CALL / MARKET CRASH!',
+            goTitle: 'Rupiah Crashed!',
+            goScore: 'Candles Passed',
+            goBest: 'Best Score',
+            goLastRate: 'Last Rate:',
+            restartBtn: 'Play Again',
+            darkMode: 'Dark Mode',
+            lightMode: 'Light Mode',
+            alertVolatile: 'Volatile market! Some candles are moving',
+            alertPanic: 'Market panic! Gaps are tightening',
+            alertWildfire: 'Wildfire approaching! Smoke ahead',
+            reasonCandle: 'The chart crashed into a high-volatility candlestick!',
+            reasonFloor: 'Rupiah strengthened too far past the bottom chart limit!'
+        }
+    };
+
+    function applyThemeLabels() {
+        const t = I18N[currentLang];
+        document.querySelectorAll('.theme-label').forEach((el) => {
+            el.textContent = isDarkMode ? t.lightMode : t.darkMode;
+        });
+    }
+
+    function applyLanguage(lang) {
+        currentLang = lang === 'en' ? 'en' : 'id';
+        setSavedItem('save_rupiah_lang', currentLang);
+        const t = I18N[currentLang];
+
+        document.documentElement.lang = currentLang;
+        document.getElementById('lbl-subtitle-usd').textContent = t.subtitleUsd;
+        document.getElementById('portrait-title').textContent = t.portraitTitle;
+        document.getElementById('portrait-desc').innerHTML = t.portraitDesc;
+        document.getElementById('start-desc').innerHTML = t.startDesc;
+        document.getElementById('start-key-1').textContent = t.key1;
+        document.getElementById('start-key-1-desc').textContent = t.key1Desc;
+        document.getElementById('start-key-2').textContent = t.key2;
+        document.getElementById('start-key-2-desc').textContent = t.key2Desc;
+        document.getElementById('lbl-start-best').textContent = t.startBest;
+        document.getElementById('lbl-start-target').textContent = t.startTarget;
+        document.getElementById('start-btn').textContent = t.startBtn;
+        document.getElementById('lbl-pause-badge').textContent = t.pauseBadge;
+        document.getElementById('lbl-pause-title').textContent = t.pauseTitle;
+        document.getElementById('lbl-pause-desc').textContent = t.pauseDesc;
+        document.getElementById('resume-btn').textContent = t.resumeBtn;
+        document.getElementById('restart-from-pause-btn').textContent = t.restartFromPauseBtn;
+        document.getElementById('lbl-go-badge').textContent = t.goBadge;
+        document.getElementById('lbl-go-title').textContent = t.goTitle;
+        document.getElementById('lbl-go-score').textContent = t.goScore;
+        document.getElementById('lbl-go-best').textContent = t.goBest;
+        document.getElementById('lbl-go-last-rate').textContent = t.goLastRate;
+        document.getElementById('restart-btn').textContent = t.restartBtn;
+
+        document.querySelectorAll('.lang-label').forEach((el) => {
+            el.textContent = t.langCode;
+        });
+
+        gameoverReasonEl.textContent = lastCrashReasonKey === 'floor' ? t.reasonFloor : t.reasonCandle;
+        applyThemeLabels();
+        updateFinanceHeader();
+    }
+
+    // === TEMA GELAP / TERANG ===
+    let isDarkMode = getSavedItem('save_rupiah_theme', 'light') === 'dark';
+    const THEMES = {
+        light: {
+            bg: '#ffffff', gridLine: '#f1f3f4', axisLine: '#dadce0', axisText: '#5f6368',
+            lineColor: '#ea4335', lineGlow: 'transparent',
+            areaTop: 'rgba(234, 67, 53, 0.16)', areaMid: 'rgba(234, 67, 53, 0.06)', areaBot: 'rgba(234, 67, 53, 0.01)',
+            haloFill: 'rgba(234, 67, 53, 0.20)', dotRing: '#ffffff', dotFill: '#ea4335',
+            candleFill: '#ea4335', candleBorder: '#b31412', candleHighlight: 'rgba(255, 255, 255, 0.16)',
+            particleFill: '#ea4335', smokeColor: '55, 50, 48'
+        },
+        dark: {
+            bg: '#121212', gridLine: '#28292c', axisLine: '#3c4043', axisText: '#9aa0a6',
+            lineColor: '#f28b82', lineGlow: 'rgba(242, 139, 130, 0.45)',
+            areaTop: 'rgba(242, 139, 130, 0.24)', areaMid: 'rgba(242, 139, 130, 0.08)', areaBot: 'rgba(242, 139, 130, 0.01)',
+            haloFill: 'rgba(242, 139, 130, 0.25)', dotRing: '#121212', dotFill: '#ff5252',
+            candleFill: '#ff4d4d', candleBorder: '#ff8a80', candleHighlight: 'rgba(255, 255, 255, 0.22)',
+            particleFill: '#ff6b6b', smokeColor: '205, 198, 192'
+        }
+    };
+
+    function applyTheme(dark) {
+        isDarkMode = dark;
+        document.body.classList.toggle('dark-mode', isDarkMode);
+        document.querySelectorAll('.icon-moon').forEach((el) => el.classList.toggle('hidden', isDarkMode));
+        document.querySelectorAll('.icon-sun').forEach((el) => el.classList.toggle('hidden', !isDarkMode));
+        setSavedItem('save_rupiah_theme', isDarkMode ? 'dark' : 'light');
+        applyThemeLabels();
+    }
+    applyTheme(isDarkMode);
+
+    // === AUDIO (Tetap berjalan, tombol mute di layar permainan sudah dihapus) ===
+    let audioCtx = null;
+    function initAudio() {
+        try {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) {}
+    }
+
+    function playScoreSound() {
+        if (!audioCtx) return;
+        try {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.11);
+            gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.14);
+        } catch (e) {}
+    }
+
+    function playAlertSound() {
+        if (!audioCtx) return;
+        try {
+            const now = audioCtx.currentTime;
+            [0, 0.14].forEach((offset, idx) => {
+                const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(idx === 0 ? 440 : 554.37, now + offset);
+                gain.gain.setValueAtTime(0.12, now + offset);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(now + offset); osc.stop(now + offset + 0.12);
+            });
+        } catch (e) {}
+    }
+
+    function playCrashSound() {
+        if (!audioCtx) return;
+        try {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(190, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(48, audioCtx.currentTime + 0.35);
+            gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.36);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.36);
+        } catch (e) {}
+    }
+
+    function playCheatToggleSound(isActive, isSpeed) {
+        if (!audioCtx) return;
+        try {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = isSpeed ? 'sawtooth' : 'sine';
+            const baseFreq = isSpeed ? 620 : 520;
+            osc.frequency.setValueAtTime(isActive ? baseFreq : baseFreq * 1.4, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(isActive ? baseFreq * 1.5 : baseFreq * 0.85, audioCtx.currentTime + 0.12);
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.14);
+        } catch (e) {}
+    }
+
+    const BASELINE_RATE = 18000.00;
+    const BASE_Y_MAX_RATE = 18445;
+    const BASE_Y_MIN_RATE = 18065;
+    const RATE_SPAN = BASE_Y_MAX_RATE - BASE_Y_MIN_RATE;
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const START_MONTH_INDEX = 8;
+    const START_DAY = 9;
+
+    let width = 1280;
+    let height = 720;
+    let viewScale = 1;
+    let dpr = window.devicePixelRatio || 1;
+    let isPortraitBlocked = false;
+    let rightAxisWidth = 82;
+    let bottomAxisHeight = 48;
+    let chartWidth = width - rightAxisWidth;
+    let chartBottomY = height - bottomAxisHeight;
+
+    let gameState = 'START';
+    let score = 0;
+    let bestScore = parseInt(getSavedItem('save_rupiah_best', '0'), 10) || 0;
+    startBestScoreEl.textContent = bestScore;
+    let rateOffset = 0;
+
+    const SPEED_LEVELS = [1, 10, 100, 1000, 10000];
+    let cheatAutoPilot = false;
+    let speedStage = 0;
+    let speedMultiplier = SPEED_LEVELS[speedStage];
+
+    let flapQueued = false;
+    const player = { x: 260, y: 300, vy: 0, radius: 11, gravity: 1280, flapImpulse: -410, maxFallSpeed: 580, maxRiseSpeed: -520 };
+    let baseScrollSpeed = 235;
+    let currentScrollSpeed = 235;
+    let worldDistance = 0;
+    const daySpacing = 225;
+    let trail = [];
+    const trailSampleStep = 4;
+    let trailDistAccumulator = 0;
+    let obstacles = [];
+    const obstacleSpacing = 430;
+    let volatileAnnounced = false, panicAnnounced = false, wildfireAnnounced = false, alertTimer = 0;
+    let smokePuffs = [], smokeIntensity = 0;
+    let particles = [], lastTimestamp = 0, animTime = 0, physicsAccumulator = 0;
+
+    function checkOrientationLock() {
+        const winW = window.innerWidth || 1024, winH = window.innerHeight || 768;
+        const portrait = winH > winW;
+        if (portrait && !isPortraitBlocked) {
+            isPortraitBlocked = true; flapQueued = false;
+            if (gameState === 'PLAYING') togglePause();
+        } else if (!portrait && isPortraitBlocked) {
+            isPortraitBlocked = false;
+        }
+    }
+
+    function resizeCanvas() {
+        checkOrientationLock();
+        const winW = window.innerWidth || 1280;
+        const winH = window.innerHeight || 720;
+
+        height = 720;
+        width = Math.round(height * (winW / Math.max(1, winH)));
+
+        const container = document.getElementById('game-container');
+        container.style.width = '100vw';
+        container.style.height = '100vh';
+
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewScale = winH / height;
+
+        canvas.width = Math.floor(winW * dpr);
+        canvas.height = Math.floor(winH * dpr);
+        ctx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
+
+        rightAxisWidth = 82;
+        bottomAxisHeight = 48;
+        chartWidth = width - rightAxisWidth;
+        chartBottomY = height - bottomAxisHeight;
+        player.x = 260;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 80));
+    resizeCanvas();
+
+    function getCurrentYMax() { return BASE_Y_MAX_RATE + rateOffset; }
+    function getCurrentYMin() { return BASE_Y_MIN_RATE + rateOffset; }
+    function rateToY(rate) { return ((getCurrentYMax() - rate) / RATE_SPAN) * chartBottomY; }
+    function yToRate(y) { return getCurrentYMax() - (Math.max(0, Math.min(chartBottomY, y)) / Math.max(1, chartBottomY)) * RATE_SPAN; }
+    function formatNumberWithCommas(num) { return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    function getDateLabelForDayOffset(dayOffset) {
+        const daysInMonths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        let m = START_MONTH_INDEX, d = START_DAY + dayOffset;
+        while (d > daysInMonths[m]) { d -= daysInMonths[m]; m = (m + 1) % 12; }
+        return `${MONTHS[m]} ${d}`;
+    }
+
+    function showMarketAlert(message, duration) {
+        marketAlertEl.textContent = message;
+        marketAlertEl.classList.add('visible');
+        alertTimer = duration;
+        playAlertSound();
+    }
+
+    function updateFinanceHeader() {
+        const t = I18N[currentLang];
+        const currentRate = yToRate(player.y);
+        const diff = currentRate - BASELINE_RATE;
+        const pct = (diff / BASELINE_RATE) * 100;
+        liveRateEl.textContent = `${formatNumberWithCommas(currentRate)} Indonesian Rupiah`;
+        const sign = diff >= 0 ? '+' : '', arrow = diff >= 0 ? '↑' : '↓';
+        liveChangeEl.textContent = `${sign}${diff.toFixed(2)} (${sign}${pct.toFixed(2)}%) ${arrow} ${t.today}`;
+        liveChangeEl.className = diff >= 0 ? 'rate-change rate-up-bad' : 'rate-change rate-down-good';
+        const currentDayIndex = Math.max(0, Math.floor((worldDistance + player.x) / daySpacing));
+        liveDateEl.textContent = `${getDateLabelForDayOffset(currentDayIndex)} · ${t.tracker}`;
+    }
+
+    function initSmokePuffs() {
+        smokePuffs = [];
+        for (let i = 0; i < 16; i++) {
+            smokePuffs.push({
+                x: chartWidth * 0.28 + Math.random() * (chartWidth * 0.82),
+                y: 80 + Math.random() * (chartBottomY - 140),
+                radius: 115 + Math.random() * 145,
+                vx: -(18 + Math.random() * 32),
+                vy: (Math.random() - 0.5) * 14,
+                phase: Math.random() * Math.PI * 2,
+                alpha: 0.26 + Math.random() * 0.28
+            });
+        }
+    }
+
+    function setupInitialScene() {
+        score = 0; rateOffset = 0; scoreDisplayEl.textContent = '0';
+        worldDistance = 0; currentScrollSpeed = baseScrollSpeed;
+        volatileAnnounced = false; panicAnnounced = false; wildfireAnnounced = false; alertTimer = 0;
+        marketAlertEl.classList.remove('visible');
+        smokeIntensity = 0; initSmokePuffs();
+        particles = []; obstacles = []; trail = []; trailDistAccumulator = 0; physicsAccumulator = 0;
+        player.x = 260; player.y = rateToY(18258.67); player.vy = 0; flapQueued = false;
+
+        for (let sx = 0; sx <= player.x; sx += 4) {
+            const progress = sx / Math.max(1, player.x);
+            const wave = Math.sin(progress * Math.PI * 2.6) * 28 + Math.cos(progress * Math.PI * 4.2) * 12;
+            const sy = player.y + (1 - progress) * 55 - wave * Math.sin(progress * Math.PI * 0.85);
+            trail.push({ x: sx, y: Math.max(40, Math.min(chartBottomY - 30, sy)) });
+        }
+        trail.push({ x: player.x, y: player.y });
+
+        const firstCandleX = player.x + 250;
+        for (let i = 0; i < 6; i++) spawnCandlestick(firstCandleX + i * obstacleSpacing, i);
+        updateFinanceHeader();
+    }
+
+    function spawnCandlestick(spawnX, indexHint) {
+        const candleWidth = 76;
+        const difficultyShrink = score >= 8 ? Math.min(42, 16 + (score - 8) * 1.1) : Math.min(18, score * 1.4);
+        const gapHeight = Math.max(138, (168 + Math.random() * 47) - difficultyShrink);
+        const minGapCenter = 64 + gapHeight / 2;
+        const maxGapCenter = chartBottomY - 64 - gapHeight / 2;
+        let gapCenterY = minGapCenter + Math.random() * Math.max(20, maxGapCenter - minGapCenter);
+        if (obstacles.length > 0) {
+            const prev = obstacles[obstacles.length - 1];
+            gapCenterY = Math.max(minGapCenter, Math.min(maxGapCenter, prev.baseGapCenterY + (Math.random() * 2 - 1) * 185));
+        }
+        const effectiveIndex = typeof indexHint === 'number' ? indexHint : (score + obstacles.length);
+        const prevIsMoving = obstacles.length > 0 && obstacles[obstacles.length - 1].isMoving;
+        const isMoving = effectiveIndex >= 3 && !prevIsMoving && (Math.random() < 0.38);
+        obstacles.push({
+            x: spawnX, width: candleWidth, baseGapCenterY: gapCenterY, gapCenterY: gapCenterY,
+            prevGapCenterY: gapCenterY, moveDir: 0, gapHeight: gapHeight, isMoving: isMoving,
+            moveAmp: isMoving ? (38 + Math.random() * 44) : 0, moveFreq: isMoving ? (1.55 + Math.random() * 1.15) : 0,
+            movePhase: Math.random() * Math.PI * 2, passed: false, wickLength: 16
+        });
+    }
+
+    function computeAutoPilotFlap() {
+        const safeTop = 44, safeBottom = chartBottomY - 44;
+        let targetObs = null;
+        for (let i = 0; i < obstacles.length; i++) {
+            if (obstacles[i].x + obstacles[i].width + 10 >= player.x - player.radius) { targetObs = obstacles[i]; break; }
+        }
+        let desiredY = chartBottomY * 0.48;
+        if (targetObs) {
+            const speed = Math.max(1, currentScrollSpeed);
+            const tEnter = Math.max(0, (targetObs.x - player.radius - 14) - player.x) / speed;
+            const tExit = Math.max(0, (targetObs.x + targetObs.width + player.radius + 14) - player.x) / speed;
+            const tMid = (tEnter + tExit) * 0.5;
+            if (targetObs.isMoving) {
+                const minC = targetObs.gapHeight / 2 + 38, maxC = chartBottomY - targetObs.gapHeight / 2 - 38;
+                const cMid = Math.max(minC, Math.min(maxC, targetObs.baseGapCenterY + Math.sin(targetObs.movePhase + targetObs.moveFreq * tMid) * targetObs.moveAmp));
+                const cEnt = Math.max(minC, Math.min(maxC, targetObs.baseGapCenterY + Math.sin(targetObs.movePhase + targetObs.moveFreq * tEnter) * targetObs.moveAmp));
+                const cExt = Math.max(minC, Math.min(maxC, targetObs.baseGapCenterY + Math.sin(targetObs.movePhase + targetObs.moveFreq * tExit) * targetObs.moveAmp));
+                const topB = Math.max(cEnt, cExt) - targetObs.gapHeight * 0.34;
+                const botB = Math.min(cEnt, cExt) + targetObs.gapHeight * 0.34;
+                desiredY = (topB <= botB) ? (topB + botB) * 0.5 : cMid;
+            } else {
+                desiredY = targetObs.gapCenterY;
+            }
+        }
+        desiredY = Math.max(safeTop, Math.min(safeBottom, desiredY));
+        if (player.y > safeBottom - 16 && player.vy > 0) return true;
+        if (player.y <= safeTop + 55) return false;
+        return player.y > desiredY + 14 && player.vy > -60;
+    }
+
+    function checkCircleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
+        const dx = cx - Math.max(rx, Math.min(cx, rx + rw));
+        const dy = cy - Math.max(ry, Math.min(cy, ry + rh));
+        return (dx * dx + dy * dy) < (cr * cr);
+    }
+
+    function createCrashParticles(x, y) {
+        const theme = isDarkMode ? THEMES.dark : THEMES.light;
+        for (let i = 0; i < 26; i++) {
+            const angle = Math.random() * Math.PI * 2, speed = 70 + Math.random() * 240;
+            particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 60, size: 3 + Math.random() * 5, alpha: 1, color: i % 3 === 0 ? (isDarkMode ? '#e8eaed' : '#202124') : theme.particleFill });
+        }
+    }
+
+    function triggerGameOver(reasonKey) {
+        gameState = 'GAMEOVER'; flapQueued = false; playCrashSound(); createCrashParticles(player.x, player.y);
+        lastCrashReasonKey = reasonKey;
+        if (score > bestScore) { bestScore = score; setSavedItem('save_rupiah_best', String(bestScore)); }
+        startBestScoreEl.textContent = bestScore; finalScoreEl.textContent = score; finalBestEl.textContent = bestScore;
+        finalRateEl.textContent = `${formatNumberWithCommas(yToRate(player.y))} IDR`;
+        gameoverReasonEl.textContent = reasonKey === 'floor' ? I18N[currentLang].reasonFloor : I18N[currentLang].reasonCandle;
+        setTimeout(() => { if (gameState === 'GAMEOVER') gameoverOverlay.classList.remove('hidden'); }, 420);
+    }
+
+    function stepSimulation(stepDt) {
+        animTime += stepDt;
+        currentScrollSpeed = Math.min(395, baseScrollSpeed + score * 4.2);
+        const dx = currentScrollSpeed * stepDt;
+        worldDistance += dx;
+
+        if (cheatAutoPilot && computeAutoPilotFlap()) flapQueued = true;
+        if (flapQueued) { player.vy = player.flapImpulse; flapQueued = false; } else { player.vy += player.gravity * stepDt; }
+        player.vy = Math.max(player.maxRiseSpeed, Math.min(player.maxFallSpeed, player.vy));
+        player.y += player.vy * stepDt;
+        if (player.y < player.radius + 10) { player.y = player.radius + 10; if (player.vy < 0) player.vy = 0; }
+
+        // Pergerakan nilai kurs halus mengikuti naik/turunnya grafik (tidak lompat)
+        const midY = chartBottomY * 0.5;
+        const driftFactor = (midY - player.y) / Math.max(1, midY); // positif saat naik, negatif saat turun
+        rateOffset += driftFactor * 55 * stepDt;
+
+        const isImmortal = speedMultiplier > 1;
+        if (player.y > chartBottomY - player.radius) {
+            if (isImmortal) { player.y = chartBottomY - player.radius; if (player.vy > 0) player.vy = 0; }
+            else { player.y = chartBottomY - player.radius; triggerGameOver('floor'); return false; }
+        }
+
+        for (let i = 0; i < trail.length; i++) trail[i].x -= dx;
+        trailDistAccumulator += dx;
+        if (trailDistAccumulator >= trailSampleStep) { trailDistAccumulator = 0; trail.push({ x: player.x, y: player.y }); }
+        while (trail.length > 2 && trail[1].x < -60) trail.shift();
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            const obs = obstacles[i]; obs.x -= dx;
+            if (obs.isMoving) {
+                obs.prevGapCenterY = obs.gapCenterY; obs.movePhase += obs.moveFreq * stepDt;
+                const minC = obs.gapHeight / 2 + 38, maxC = chartBottomY - obs.gapHeight / 2 - 38;
+                obs.gapCenterY = Math.max(minC, Math.min(maxC, obs.baseGapCenterY + Math.sin(obs.movePhase) * obs.moveAmp));
+                const dy = obs.gapCenterY - obs.prevGapCenterY;
+                obs.moveDir = dy < -0.02 ? -1 : (dy > 0.02 ? 1 : (Math.cos(obs.movePhase) >= 0 ? 1 : -1));
+            } else { obs.moveDir = 0; }
+
+            if (!obs.passed && (obs.x + obs.width / 2) < player.x) {
+                obs.passed = true; score++; scoreDisplayEl.textContent = score;
+                scoreDisplayEl.classList.remove('score-pop'); void scoreDisplayEl.offsetWidth; scoreDisplayEl.classList.add('score-pop');
+                setTimeout(() => scoreDisplayEl.classList.remove('score-pop'), 140);
+                if (speedMultiplier <= 10) playScoreSound();
+                const t = I18N[currentLang];
+                if (score === 3 && !volatileAnnounced) { volatileAnnounced = true; showMarketAlert(t.alertVolatile, 4.2); }
+                else if (score === 8 && !panicAnnounced) { panicAnnounced = true; showMarketAlert(t.alertPanic, 4.5); }
+                else if (score === 53 && !wildfireAnnounced) { wildfireAnnounced = true; showMarketAlert(t.alertWildfire, 5.0); }
+            }
+
+            const topB = obs.gapCenterY - obs.gapHeight / 2, botT = obs.gapCenterY + obs.gapHeight / 2, hr = player.radius - 2.5;
+            if (!isImmortal) {
+                const hit = (topB > 0 && checkCircleRectCollision(player.x, player.y, hr, obs.x, 0, obs.width, topB)) ||
+                            (topB > 0 && checkCircleRectCollision(player.x, player.y, hr - 1, obs.x + obs.width / 2 - 2, topB, 4, obs.wickLength)) ||
+                            (botT < chartBottomY && checkCircleRectCollision(player.x, player.y, hr, obs.x, botT, obs.width, chartBottomY - botT)) ||
+                            (botT < chartBottomY && checkCircleRectCollision(player.x, player.y, hr - 1, obs.x + obs.width / 2 - 2, botT - obs.wickLength, 4, obs.wickLength));
+                if (hit) { triggerGameOver('candle'); return false; }
+            }
+            if (obs.x + obs.width < -100) obstacles.splice(i, 1);
+        }
+
+        if (obstacles.length > 0) {
+            const lastObs = obstacles[obstacles.length - 1];
+            if (lastObs.x < width + 200) spawnCandlestick(lastObs.x + obstacleSpacing);
+        } else { spawnCandlestick(width + 60); }
+
+        const targetSmoke = score >= 54 ? Math.min(1, (score - 53) / 4) : 0;
+        smokeIntensity += (targetSmoke - smokeIntensity) * Math.min(1, stepDt * 1.4);
+        if (smokeIntensity > 0.01) {
+            smokePuffs.forEach((p) => {
+                p.x += p.vx * stepDt; p.y += p.vy * stepDt + Math.sin(animTime * 0.8 + p.phase) * 8 * stepDt;
+                if (p.x + p.radius < chartWidth * 0.24) { p.x = chartWidth + p.radius * 0.6; p.y = 70 + Math.random() * (chartBottomY - 120); }
+            });
+        }
+        if (alertTimer > 0) { alertTimer -= stepDt; if (alertTimer <= 0) marketAlertEl.classList.remove('visible'); }
+        return true;
+    }
+
+    function update(dt) {
+        if (gameState !== 'PLAYING') {
+            animTime += dt;
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 480 * dt; p.alpha -= dt * 1.6;
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+            return;
+        }
+        const FIXED_DT = speedMultiplier >= 1000 ? (1 / 60) : (1 / 120);
+        const maxSteps = speedMultiplier >= 10000 ? 3500 : (speedMultiplier >= 1000 ? 600 : 120);
+        physicsAccumulator = Math.min(physicsAccumulator + dt * speedMultiplier, FIXED_DT * maxSteps);
+        let steps = 0;
+        while (physicsAccumulator >= FIXED_DT && steps < maxSteps) {
+            physicsAccumulator -= FIXED_DT; steps++;
+            if (!stepSimulation(FIXED_DT)) { physicsAccumulator = 0; break; }
+        }
+        updateFinanceHeader();
+    }
+
+    function drawDirectionTriangle(cx, cy, dir) {
+        const size = 6.5;
+        ctx.save(); ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'; ctx.beginPath();
+        if (dir < 0) { ctx.moveTo(cx, cy - size); ctx.lineTo(cx - size - 1, cy + size * 0.8); ctx.lineTo(cx + size + 1, cy + size * 0.8); }
+        else { ctx.moveTo(cx, cy + size); ctx.lineTo(cx - size - 1, cy - size * 0.8); ctx.lineTo(cx + size + 1, cy - size * 0.8); }
+        ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+
+    function render() {
+        const theme = isDarkMode ? THEMES.dark : THEMES.light;
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, width, height);
+
+        ctx.font = '500 13px Roboto, Inter, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        const minGrid = Math.ceil(getCurrentYMin() / 50) * 50, maxGrid = Math.floor(getCurrentYMax() / 50) * 50;
+        for (let rate = maxGrid; rate >= minGrid; rate -= 50) {
+            const y = Math.round(rateToY(rate)) + 0.5;
+            if (y >= 0 && y <= chartBottomY) {
+                ctx.strokeStyle = theme.gridLine; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chartWidth, y); ctx.stroke();
+                ctx.fillStyle = theme.axisText; ctx.fillText(rate.toLocaleString('en-US'), chartWidth + 12, y);
+            }
+        }
+
+        const firstDay = Math.floor(worldDistance / daySpacing), lastDay = Math.ceil((worldDistance + chartWidth) / daySpacing) + 1;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        for (let dayIdx = firstDay; dayIdx <= lastDay; dayIdx++) {
+            const screenX = dayIdx * daySpacing - worldDistance;
+            if (screenX >= -40 && screenX <= chartWidth + 40) {
+                const lx = Math.round(screenX) + 0.5;
+                ctx.strokeStyle = theme.gridLine; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, chartBottomY); ctx.stroke();
+                if (dayIdx >= 0 && screenX >= 15 && screenX <= chartWidth - 15) { ctx.fillStyle = theme.axisText; ctx.fillText(getDateLabelForDayOffset(dayIdx), screenX, chartBottomY + 14); }
+            }
+        }
+
+        ctx.strokeStyle = theme.axisLine; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, Math.round(chartBottomY) + 0.5); ctx.lineTo(chartWidth, Math.round(chartBottomY) + 0.5); ctx.stroke();
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, chartWidth, chartBottomY); ctx.clip();
+
+        if (trail.length > 1) {
+            const pts = [...trail, { x: player.x, y: player.y }];
+            const grad = ctx.createLinearGradient(0, 0, 0, chartBottomY);
+            grad.addColorStop(0, theme.areaTop); grad.addColorStop(0.65, theme.areaMid); grad.addColorStop(1, theme.areaBot);
+            ctx.beginPath(); ctx.moveTo(pts[0].x, chartBottomY); ctx.lineTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length - 1; i++) ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
+            ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y); ctx.lineTo(pts[pts.length - 1].x, chartBottomY); ctx.closePath();
+            ctx.fillStyle = grad; ctx.fill();
+            ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length - 1; i++) ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
+            ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+            ctx.strokeStyle = theme.lineColor; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            if (isDarkMode) { ctx.shadowColor = theme.lineGlow; ctx.shadowBlur = 10; }
+            ctx.stroke(); ctx.shadowBlur = 0;
+        }
+
+        obstacles.forEach((obs) => {
+            const topH = obs.gapCenterY - obs.gapHeight / 2, botY = obs.gapCenterY + obs.gapHeight / 2, botH = chartBottomY - botY, cx = obs.x + obs.width / 2;
+            if (topH > 0) {
+                ctx.fillStyle = theme.candleFill; ctx.fillRect(obs.x, 0, obs.width, topH);
+                ctx.fillStyle = theme.candleHighlight; ctx.fillRect(obs.x + 4, 0, 7, topH);
+                ctx.strokeStyle = theme.candleBorder; ctx.lineWidth = 2; ctx.strokeRect(obs.x, -2, obs.width, topH + 2);
+                ctx.fillStyle = theme.candleBorder; ctx.fillRect(cx - 2, topH, 4, obs.wickLength);
+                if (obs.isMoving && topH > 32) drawDirectionTriangle(cx, topH - 20, obs.moveDir);
+            }
+            if (botH > 0) {
+                ctx.fillStyle = theme.candleFill; ctx.fillRect(obs.x, botY, obs.width, botH);
+                ctx.fillStyle = theme.candleHighlight; ctx.fillRect(obs.x + 4, botY, 7, botH);
+                ctx.strokeStyle = theme.candleBorder; ctx.lineWidth = 2; ctx.strokeRect(obs.x, botY, obs.width, botH + 2);
+                ctx.fillStyle = theme.candleBorder; ctx.fillRect(cx - 2, botY - obs.wickLength, 4, obs.wickLength);
+                if (obs.isMoving && botH > 32) drawDirectionTriangle(cx, botY + 20, obs.moveDir);
+            }
+        });
+
+        if (smokeIntensity > 0.01) {
+            ctx.save();
+            smokePuffs.forEach((p) => {
+                const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius);
+                const a = p.alpha * smokeIntensity;
+                g.addColorStop(0, `rgba(${theme.smokeColor}, ${a.toFixed(3)})`);
+                g.addColorStop(0.55, `rgba(${theme.smokeColor}, ${(a * 0.55).toFixed(3)})`);
+                g.addColorStop(1, `rgba(${theme.smokeColor}, 0)`);
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.restore();
+        }
+
+        if (gameState !== 'GAMEOVER') {
+            const pulse = 24 + Math.sin(animTime * 6) * 2.5;
+            ctx.beginPath(); ctx.arc(player.x, player.y, pulse, 0, Math.PI * 2); ctx.fillStyle = theme.haloFill; ctx.fill();
+            if (cheatAutoPilot) { ctx.save(); ctx.beginPath(); ctx.arc(player.x, player.y, pulse + 4, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
+            if (speedMultiplier > 1) {
+                ctx.save(); ctx.beginPath(); ctx.arc(player.x, player.y, pulse + 8, 0, Math.PI * 2);
+                ctx.strokeStyle = speedMultiplier >= 10000 ? 'rgba(244, 63, 94, 0.95)' : (speedMultiplier === 1000 ? 'rgba(168, 85, 247, 0.92)' : (speedMultiplier === 100 ? 'rgba(14, 165, 233, 0.9)' : 'rgba(59, 130, 246, 0.8)'));
+                ctx.lineWidth = speedMultiplier >= 1000 ? 2.5 : (speedMultiplier >= 100 ? 2.2 : 1.5);
+                ctx.setLineDash(speedMultiplier >= 1000 ? [] : (speedMultiplier >= 100 ? [8, 4] : [5, 5]));
+                ctx.stroke(); ctx.restore();
+            }
+            ctx.beginPath(); ctx.arc(player.x, player.y, player.radius + 2.5, 0, Math.PI * 2); ctx.fillStyle = theme.dotRing; ctx.fill();
+            ctx.beginPath(); ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2); ctx.fillStyle = theme.dotFill; ctx.fill();
+            ctx.beginPath(); ctx.arc(player.x - 3, player.y - 3, 3, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255, 255, 255, 0.45)'; ctx.fill();
+        }
+
+        particles.forEach((p) => { ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
+        ctx.restore();
+    }
+
+    function gameLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05); lastTimestamp = timestamp;
+        if (!isPortraitBlocked) { update(dt); render(); }
+        requestAnimationFrame(gameLoop);
+    }
+
+    function triggerFlap(e) {
+        if (isPortraitBlocked || (e && e.target && e.target.closest('button'))) return;
+        if (gameState === 'PLAYING') { initAudio(); if (!cheatAutoPilot) flapQueued = true; }
+    }
+    window.addEventListener('mousedown', triggerFlap);
+    window.addEventListener('touchstart', (e) => {
+        if (isPortraitBlocked || (e.target && e.target.closest('button'))) return;
+        if (gameState === 'PLAYING') { e.preventDefault(); initAudio(); if (!cheatAutoPilot) flapQueued = true; }
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+        if (isPortraitBlocked) return;
+        if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '-' || e.key === '=' || e.key === '0')) { e.preventDefault(); return; }
+        if (e.code === 'KeyC' && !e.repeat) { e.preventDefault(); initAudio(); cheatAutoPilot = !cheatAutoPilot; if (!cheatAutoPilot) flapQueued = false; playCheatToggleSound(cheatAutoPilot, false); return; }
+        if (e.code === 'KeyV' && !e.repeat) { e.preventDefault(); initAudio(); speedStage = (speedStage + 1) % SPEED_LEVELS.length; speedMultiplier = SPEED_LEVELS[speedStage]; physicsAccumulator = 0; playCheatToggleSound(speedMultiplier > 1, true); return; }
+        if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && !e.repeat) {
+            e.preventDefault();
+            if (gameState === 'PLAYING') { initAudio(); if (!cheatAutoPilot) flapQueued = true; }
+            else if (gameState === 'START') startGame();
+            else if (gameState === 'GAMEOVER' && !gameoverOverlay.classList.contains('hidden')) startGame();
+        } else if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) {
+            if (gameState === 'PLAYING' || gameState === 'PAUSED') togglePause();
+        }
+    });
+
+    function startGame() {
+        if (window.innerHeight > window.innerWidth) return;
+        initAudio();
+        try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
+        setupInitialScene(); gameState = 'PLAYING';
+        startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden'); gameoverOverlay.classList.add('hidden');
+        iconPause.classList.remove('hidden'); iconPlay.classList.add('hidden');
+    }
+
+    function togglePause() {
+        if (gameState === 'PLAYING') {
+            gameState = 'PAUSED'; flapQueued = false; pauseOverlay.classList.remove('hidden');
+            iconPause.classList.add('hidden'); iconPlay.classList.remove('hidden');
+        } else if (gameState === 'PAUSED') {
+            if (window.innerHeight > window.innerWidth) return;
+            gameState = 'PLAYING'; pauseOverlay.classList.add('hidden');
+            iconPause.classList.remove('hidden'); iconPlay.classList.add('hidden');
+            lastTimestamp = performance.now();
+        }
+    }
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+    restartFromPauseBtn.addEventListener('click', startGame);
+    resumeBtn.addEventListener('click', togglePause);
+    pauseBtn.addEventListener('click', (e) => { e.stopPropagation(); if (gameState === 'PLAYING' || gameState === 'PAUSED') togglePause(); });
+    themeBtn.addEventListener('click', (e) => { e.stopPropagation(); applyTheme(!isDarkMode); });
+
+    document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); applyTheme(!isDarkMode); });
+    });
+
+    document.querySelectorAll('.lang-toggle-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); applyLanguage(currentLang === 'id' ? 'en' : 'id'); });
+    });
+
+    window.addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    document.addEventListener('gesturechange', (e) => e.preventDefault());
+    document.addEventListener('gestureend', (e) => e.preventDefault());
+
+    applyLanguage(currentLang);
+    setupInitialScene();
+    requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>
